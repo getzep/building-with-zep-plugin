@@ -83,6 +83,10 @@ steps" of the guide, in their order. Do not combine or skip a step.
 - Replace each user read from the Step 1 inventory as the guide shows. Read
   the user by its stored UUID. If the email address is the only identifier
   that the application keeps, get the user by email as the guide shows.
+  First, confirm that each Zep user has that address in its email field. A
+  V3 `user_id` that contains the address does not match. If the email field
+  is empty, or if the guide gives an error case that applies to the
+  application, read the user by its stored UUID.
   Do not replace a user read with a `lookup` call.
 - Move resource creation to V4 only after no V3 read or write remains. The V3
   API cannot address a resource that V4 created.
