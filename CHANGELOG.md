@@ -9,6 +9,20 @@ Claude Code also uses it for update detection. Bump it with
 `python3 scripts/plugin_manifests.py set <version>` from the repo root; see
 [Releasing](README.md#releasing).
 
+## 0.12.1 — Unreleased
+
+### Changed
+
+- The `migrating-zep-v3-to-v4` skill now tells the agent to find each place
+  where the application reads a user by an identifier, and to replace it as
+  the migration guide shows: with the stored UUID, or with get user by email
+  when the email address is the only identifier that the application keeps.
+- The final check of the `migrating-zep-v3-to-v4` skill now agrees with the
+  guide: after the last step, the backfill job is deleted and no `lookup` call
+  remains.
+- The `migrating-zep-v3-to-v4` skill now uses the guide for the procedure and
+  the V4 SDK reference for the exact method names and fields.
+
 ## 0.12.0 — Unreleased
 
 ### Added
