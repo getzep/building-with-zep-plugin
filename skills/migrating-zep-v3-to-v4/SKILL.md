@@ -21,8 +21,9 @@ Documentation index and the source rules of the building-with-zep skill.
 
 ## Source of truth
 
-The migration guide is the source of truth for every method name, field,
-and behavior change. This skill tells you how to apply the guide. It does not
+Use the migration guide for the migration procedure and the behavior changes.
+Use the V4 SDK reference of the installed SDK version for the exact method
+names and fields. This skill tells you how to apply the guide. It does not
 repeat the guide.
 
 1. Read the guide through the `zep-docs` MCP server. Search for "Migrating
@@ -34,7 +35,7 @@ repeat the guide.
    "Migration steps", "Pagination", and "Deletes". These changes cause most of
    the work.
 
-If the guide and this skill do not agree, obey the guide.
+If the guide and this skill do not agree about the procedure, obey the guide.
 
 ## Procedure
 
@@ -48,6 +49,9 @@ If the guide and this skill do not agree, obey the guide.
 - For each call, record the method, the file, and the identifier that the
   call uses (`user_id`, `thread_id`, `graph_id`, or a UUID).
 - Find each place where the application stores or makes a Zep identifier.
+- Find each place where the application reads a user by an identifier. For
+  each place, record the identifier that the application keeps for that user,
+  for example its own user ID or only an email address.
 
 ### Step 2. Classify each call
 
@@ -76,6 +80,19 @@ steps" of the guide, in their order. Do not combine or skip a step.
 - Use `lookup` only in the one backfill job of the guide. The application
   code must never call `lookup`, also not as a fallback, because `lookup`
   will become deprecated.
+- Replace each user read from the Step 1 inventory as the guide shows. By
+  default, read the user by the UUID that the migration steps store. The
+  guide gives one alternative, in the "Users" part of the method map: if the
+  application keeps only the email address of a user, get the user by email.
+  The alternative changes only how the application reads the user. Do all
+  five migration steps for each user, also when the application uses the
+  alternative.
+  Use the alternative only when each Zep user has that address in its email
+  field. A V3 `user_id` that contains the address does not match. Do not use
+  the alternative if BYOK is active for the account, or if more than one
+  active user can have the same address. The guide lists these error cases.
+  In these cases, store the UUID and read the user by it. Do not replace a
+  user read with a `lookup` call.
 - Move resource creation to V4 only after no V3 read or write remains. The V3
   API cannot address a resource that V4 created.
 - The application uses both SDKs during the migration. Read the note in
@@ -101,7 +118,8 @@ steps" of the guide, in their order. Do not combine or skip a step.
 
 - Run the type checker, the linter, and the tests after each step.
 - Search the codebase again for V3 imports and for `lookup` calls. After the
-  last step, no V3 import remains, and only the backfill job calls `lookup`.
+  last step, no V3 import remains, the backfill job is deleted, and no
+  `lookup` call remains.
 - Test each changed path against a Zep project that is not production. Use the
   test project that the user gives you.
 - Tell the user which calls you could not test.

@@ -9,6 +9,47 @@ Claude Code also uses it for update detection. Bump it with
 `python3 scripts/plugin_manifests.py set <version>` from the repo root; see
 [Releasing](README.md#releasing).
 
+## 0.13.0 — Unreleased
+
+### Added
+
+- The core skill now explains the Setup Agent. The guidance tells when to
+  recommend the Setup Agent instead of ingestion code, how the import differs
+  for uploaded files and connected sources, and that the Setup Agent is
+  available only in the Zep dashboard. It tells agents to read the saved
+  ontology and instructions before code changes them.
+- The ingestion-path table, the solution table, and the Shape the Graph
+  section now name the Setup Agent.
+- The Smart Query guidance now says that Smart Query is off on a HIPAA
+  account until an account owner or admin opts in.
+- The governance guidance now says that Context MCP writes can carry episode
+  metadata, and that fixed values in the connector URL replace the values that
+  the model sends.
+- The Agent Skills guidance now says that a member can approve a candidate
+  Skill in the Zep dashboard.
+- The documentation index now includes the Setup Agent page. The Context MCP
+  row now names episode metadata and metadata filters.
+
+### Changed
+
+- The activation description now includes building a graph with the Setup
+  Agent.
+- The `migrating-zep-v3-to-v4` skill now tells the agent to find each place
+  where the application reads a user by an identifier, and to replace it as
+  the migration guide shows: with the stored UUID, or with get user by email
+  when the email address is the only identifier that the application keeps.
+- The final check of the `migrating-zep-v3-to-v4` skill now agrees with the
+  guide: after the last step, the backfill job is deleted and no `lookup` call
+  remains.
+- The `migrating-zep-v3-to-v4` skill now uses the guide for the procedure and
+  the V4 SDK reference for the exact method names and fields.
+
+## 0.12.1 — Unreleased
+
+### Added
+
+- The `building-with-zep` skill now links to the Langfuse trace import guide.
+
 ## 0.12.0 — Unreleased
 
 ### Added

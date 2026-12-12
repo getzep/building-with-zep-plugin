@@ -6,7 +6,8 @@ description: >-
   Zep provides governed temporal Context Graphs for user and business context,
   and Agent Skills for reusable procedures. Use whenever you write or design
   code that integrates Zep: giving an agent context or long-term memory,
-  building shared graphs, ingesting chat or business data, retrieving context,
+  building shared graphs, building a graph with the Setup Agent, ingesting
+  chat or business data, retrieving context,
   running multi-hop Smart Query retrieval,
   defining an ontology or custom instructions, applying access policies,
   capturing verified task runs, learning or retrieving Agent Skills, or
@@ -170,7 +171,7 @@ one lifecycle and differ in graph scope and retrieval path. See
 
 | Solution | Use it when | Graph scope and retrieval path |
 | --- | --- | --- |
-| [Enterprise context graphs](https://help.getzep.com/enterprise-context-graphs) | Agents need shared context about projects, products, operations, policies, or a business domain — knowledge not owned by one user. | One shared Context Graph (`graph_uuid`) per subject and access boundary. Ingest real-time business data with `graph.episode.add`, and test data and backfills with `zep-ingest` or the Batch API; retrieve with `graph.get_context`, the `graph.search_*` methods, or Smart Query (`graph.query`) for multi-hop questions. Guide: [Build project, product, and domain context](https://help.getzep.com/give-your-agent-domain-knowledge). |
+| [Enterprise context graphs](https://help.getzep.com/enterprise-context-graphs) | Agents need shared context about projects, products, operations, policies, or a business domain — knowledge not owned by one user. | One shared Context Graph (`graph_uuid`) per subject and access boundary. Ingest real-time business data with `graph.episode.add`, and test data and backfills with `zep-ingest` or the Batch API. To have Zep design the ontology and build the import for uploaded files or connected sources in the dashboard, use the Setup Agent. Retrieve with `graph.get_context`, the `graph.search_*` methods, or Smart Query (`graph.query`) for multi-hop questions. Guide: [Build project, product, and domain context](https://help.getzep.com/give-your-agent-domain-knowledge). |
 | [Agent memory](https://help.getzep.com/agent-memory-solution) | An agent needs context from **one user's** previous conversations, activity, and changing preferences. | A user graph (`user_uuid`) with threads. Ingest messages with `thread.add_messages` and the thread UUID, and user-owned business data with `graph.episode.add` on `user.graph_uuid`; retrieve with `thread.get_context`. Guide: [Agent memory quickstart](https://help.getzep.com/quick-start-guide). |
 | [Customer and account context](https://help.getzep.com/customer-account-context) | An agent needs a person's context **and** shared customer/account records (CRM, cases, contracts, events) for the same task. | Personal data in the user graph; shared data in an account Context Graph (`graph_uuid`). Retrieve from both and combine in the application. Guide: [Unify customer and account context](https://help.getzep.com/how-to-share-context-across-users-using-graphs). |
 
@@ -199,6 +200,7 @@ and the [quickstart](https://help.getzep.com/agent-skills/quickstart).
 2. **Compile and admit.** Zep compiles candidates asynchronously. A closed Trace
    does not guarantee a Skill. Candidates must pass the admission checks before
    search can return them. Require member review when the application needs it.
+   A member can approve a candidate Skill in the Zep dashboard.
 3. **Retrieve and apply.** Search for Skills for the current task through the
    SDKs or MCP. Check each Skill's applicability before following its procedure.
    Do not assume that a search returns an applicable Skill.
@@ -326,10 +328,29 @@ in the docs (see the [index](#documentation-index)) rather than guessing.
 
   | What you are adding | Use |
   | --- | --- |
+  | Files that a person uploads or sources that a person connects in the Zep dashboard, when Zep must design the ontology and build and test the import | [Setup Agent](https://help.getzep.com/setup-agent) |
   | A message in a live conversation, as your agent sends and receives it | [`thread.add_messages`](https://help.getzep.com/adding-messages) with the thread UUID |
   | Test data, or historical data you are loading for the first time: documents, transcripts, email, Slack exports, or past conversations | [`zep-ingest`](https://help.getzep.com/zep-ingest) or the [Batch API](https://help.getzep.com/adding-batch-data) |
   | A recurring export that lands files on disk (hourly or nightly dump, ETL output) | [`zep-ingest`](https://help.getzep.com/zep-ingest) or the [Batch API](https://help.getzep.com/adding-batch-data) |
   | An individual document, API response, business event, or webhook payload that your application receives in real time | [`graph.episode.add`](https://help.getzep.com/adding-business-data) with the graph's `graph_uuid` |
+
+- **The Setup Agent builds a shared Context Graph in the dashboard** from
+  uploaded files or connected sources. It designs the ontology and the custom
+  instructions from a sample of the data, and it builds and tests the import
+  on a separate Test graph. Zep imports into the Live graph only after a
+  person saves the result. Zep imports uploaded files one time, and the person
+  can download the generated import files. Zep keeps connected sources in
+  sync. Recommend the Setup Agent when a person wants a shared graph from
+  existing files or connected tools and does not want to write ingestion code.
+  The Setup Agent is available only in the Zep dashboard. You cannot start it
+  through the API or the SDKs, so tell the user to run it. Use code instead
+  for live conversation turns, for real-time application events, and for a
+  repeatable ingestion that must be in your own repository (`zep-ingest`, with
+  the [`tuning-zep-ingestion`](../tuning-zep-ingestion/SKILL.md) skill).
+  Before code changes the ontology or the custom instructions of a graph that
+  the Setup Agent built, read the ontology and the instructions that the Setup
+  Agent saved. Get the supported sources, formats, limits, permissions, and
+  availability from [Setup Agent](https://help.getzep.com/setup-agent).
 
 - **Use `thread.add_messages` and `graph.episode.add` only for real-time
   ingestion in production**, for one episode or a small number of episodes at
@@ -390,7 +411,10 @@ Rule of thumb: **ontology defines the *shape* of the graph (which entity/edge
 types exist); instructions define *how to interpret* your domain** — don't
 conflate them. To design or tune the ontology and the instructions for an
 ingestion, follow Steps 2, 3, and 7 of the
-[`tuning-zep-ingestion`](../tuning-zep-ingestion/SKILL.md) skill.
+[`tuning-zep-ingestion`](../tuning-zep-ingestion/SKILL.md) skill. To have Zep
+design and test the ontology and the instructions from uploaded files or
+connected sources in the dashboard, use the
+[Setup Agent](https://help.getzep.com/setup-agent).
 
 - [Custom ontology](https://help.getzep.com/customizing-graph-structure) —
   your entity/edge types. Model entity types as **nouns** and edge types as
@@ -452,7 +476,11 @@ ingestion, follow Steps 2, 3, and 7 of the
     truncated can still miss matches, so do not use a Smart Query count as
     an exact count. When you request a
     generated answer, branch on `answer_status`, not on the answer text. Some
-    BYOM and BYOC configurations support only the `deep` mode. The operation
+    BYOM and BYOC configurations support only the `deep` mode. On a HIPAA
+    account, Smart Query is off until an account owner or admin opts in,
+    because its models run on a host that does not have a BAA with Zep. Do
+    not recommend the opt-in when PHI must stay on hosts that have a BAA with
+    Zep. The operation
     is experimental, so get the request and response fields from
     [Querying a Graph](https://help.getzep.com/querying-a-graph) through
     `zep-docs` before you write the call.
@@ -496,6 +524,9 @@ separates two problems (hub: [Governance](https://help.getzep.com/governance)):
   policies evaluate the **episode metadata attached at ingestion** (see
   [Episode metadata projection](https://help.getzep.com/episode-metadata-projection)),
   so decide metadata like `source` at ingest time with governance in mind.
+  Context MCP writes can also carry episode metadata. Put fixed values, such
+  as the agent name, in the connector URL. Zep uses the URL values in place of
+  the values that the model sends with the same keys.
 - **What derived information can enter a graph** —
   [content policies](https://help.getzep.com/content-policies) define
   categories of information, such as health conditions, that Zep must not add
@@ -625,7 +656,7 @@ page over searching. The server exposes two mechanisms:
 | [Write a Skill manually](https://help.getzep.com/agent-skills/author-skills) | Write or import a Skill and submit it for admission |
 | [Inspect and restore Skills](https://help.getzep.com/agent-skills/manage-skills) | Inspect evidence, compare versions, export Skills, and restore earlier versions |
 | [Share Agent Skills](https://help.getzep.com/agent-skills/publish-skills) | Copy a Skill to another Agent in the same security domain and review it there |
-| [Import Traces from Braintrust](https://help.getzep.com/agent-skills/import-traces) · [Import Traces from LangSmith](https://help.getzep.com/agent-skills/import-traces-langsmith) | Learn from existing traces instead of adding new capture code |
+| [Import Traces from Braintrust](https://help.getzep.com/agent-skills/import-traces) · [Import Traces from LangSmith](https://help.getzep.com/agent-skills/import-traces-langsmith) · [Import Traces from Langfuse](https://help.getzep.com/agent-skills/import-traces-langfuse) | Learn from existing traces instead of adding new capture code |
 
 **Unified-context concepts**
 
@@ -644,6 +675,7 @@ page over searching. The server exposes two mechanisms:
 | Read | To |
 |------|----|
 | [Ingest](https://help.getzep.com/adding-context) | Choose among `thread.add_messages`, `zep-ingest`, and `graph.episode.add` |
+| [Setup Agent](https://help.getzep.com/setup-agent) | Build a shared graph from uploaded files or connected sources in the dashboard: Zep designs the ontology and the instructions, builds and tests the import on a Test graph, and imports the data into the Live graph |
 | [Prepare data for ingestion](https://help.getzep.com/prepare-data-for-ingestion) | Best practices — **read before designing any ingestion pipeline** |
 | [Create an ingestion pipeline](https://help.getzep.com/zep-ingest) | Backfills and on-disk imports with `zep-ingest` |
 | [Adding business data](https://help.getzep.com/adding-business-data) | Individual real-time documents/JSON/API payloads (`graph.episode.add`) and episode metadata |
@@ -672,7 +704,7 @@ page over searching. The server exposes two mechanisms:
 | [Querying a Graph](https://help.getzep.com/querying-a-graph) | Retrieve multi-hop context from one graph in one call with Smart Query (`graph.query`), with an optional answer that cites the graph items |
 | [Advanced construction](https://help.getzep.com/advanced-context-block-construction) | Build custom context blocks (the only context surface for shared graphs) |
 | [Most relevant facts for a query](https://help.getzep.com/how-to-get-most-relevant-facts-for-an-arbitrary-query) · [Facts for a specific node](https://help.getzep.com/how-to-find-facts-relevant-to-a-specific-node) | Cookbook recipes for fact-level retrieval |
-| [Context MCP server](https://help.getzep.com/context-mcp-server) · [Context MCP authentication](https://help.getzep.com/context-mcp-server/authentication) | Let your users' off-the-shelf agents (Claude, ChatGPT, other MCP clients) work with the same graphs as the agents you build, secured by your identity provider |
+| [Context MCP server](https://help.getzep.com/context-mcp-server) · [Context MCP authentication](https://help.getzep.com/context-mcp-server/authentication) | Let your users' off-the-shelf agents (Claude, ChatGPT, other MCP clients) work with the same graphs as the agents you build, secured by your identity provider; write episode metadata and search with metadata filters |
 | [Use Zep in Claude, ChatGPT, Cursor, and other clients](https://help.getzep.com/use-zep-in-claude-chatgpt) | Roll out the Zep Context plugin (the Context MCP Server and the Zep Context skill) to the people in your organization |
 | [Graph directory](https://help.getzep.com/graph-directory) | Discover shared graphs by name and description before searching them |
 | [Memory security best practices](https://help.getzep.com/memory-security) | Place retrieved context safely per provider; prevent memory poisoning |
