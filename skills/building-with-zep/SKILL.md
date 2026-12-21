@@ -6,8 +6,8 @@ description: >-
   Zep provides governed temporal Context Graphs for user and business context,
   and Agent Skills for reusable procedures. Use whenever you write or design
   code that integrates Zep: giving an agent context or long-term memory,
-  building shared graphs, building a graph with the Setup Agent, ingesting
-  chat or business data, retrieving context,
+  building shared graphs, syncing apps with connectors, building a graph
+  with the Setup Agent, ingesting chat or business data, retrieving context,
   running multi-hop Smart Query retrieval,
   defining an ontology or custom instructions, applying access policies,
   capturing verified task runs, learning or retrieving Agent Skills, or
@@ -21,8 +21,8 @@ description: >-
 # Building with Zep
 
 This skill is the **decision-and-workflow layer** for building on Zep: how to
-reason about Zep, choose a solution, scope graphs, ingest data, shape the
-graph, retrieve context, use Agent Skills, govern access, and evaluate whether
+reason about Zep, choose a solution, scope graphs, connect business apps,
+ingest data, shape the graph, retrieve context, use Agent Skills, govern access, and evaluate whether
 Zep delivers your use case. It is **not** an API reference or a full
 best-practices manual — for exact, current details (method names, parameters,
 limits, plan availability) and the complete best practices for any given
@@ -171,7 +171,7 @@ one lifecycle and differ in graph scope and retrieval path. See
 
 | Solution | Use it when | Graph scope and retrieval path |
 | --- | --- | --- |
-| [Enterprise context graphs](https://help.getzep.com/enterprise-context-graphs) | Agents need shared context about projects, products, operations, policies, or a business domain — knowledge not owned by one user. | One shared Context Graph (`graph_uuid`) per subject and access boundary. Ingest real-time business data with `graph.episode.add`, and test data and backfills with `zep-ingest` or the Batch API. To have Zep design the ontology and build the import for uploaded files or connected sources in the dashboard, use the Setup Agent. Retrieve with `graph.get_context`, the `graph.search_*` methods, or Smart Query (`graph.query`) for multi-hop questions. Guide: [Build project, product, and domain context](https://help.getzep.com/give-your-agent-domain-knowledge). |
+| [Enterprise context graphs](https://help.getzep.com/enterprise-context-graphs) | Agents need shared context about projects, products, operations, policies, or a business domain — knowledge not owned by one user. | One shared Context Graph (`graph_uuid`) per subject and access boundary. Sync data from supported business apps with [connectors](https://help.getzep.com/connectors). Ingest other real-time business data with `graph.episode.add`, and test data and backfills with `zep-ingest` or the Batch API. To have Zep design the ontology and build the import for uploaded files or connected sources in the dashboard, use the Setup Agent. Retrieve with `graph.get_context`, the `graph.search_*` methods, or Smart Query (`graph.query`) for multi-hop questions. Guide: [Build project, product, and domain context](https://help.getzep.com/give-your-agent-domain-knowledge). |
 | [Agent memory](https://help.getzep.com/agent-memory-solution) | An agent needs context from **one user's** previous conversations, activity, and changing preferences. | A user graph (`user_uuid`) with threads. Ingest messages with `thread.add_messages` and the thread UUID, and user-owned business data with `graph.episode.add` on `user.graph_uuid`; retrieve with `thread.get_context`. Guide: [Agent memory quickstart](https://help.getzep.com/quick-start-guide). |
 | [Customer and account context](https://help.getzep.com/customer-account-context) | An agent needs a person's context **and** shared customer/account records (CRM, cases, contracts, events) for the same task. | Personal data in the user graph; shared data in an account Context Graph (`graph_uuid`). Retrieve from both and combine in the application. Guide: [Unify customer and account context](https://help.getzep.com/how-to-share-context-across-users-using-graphs). |
 
@@ -181,6 +181,47 @@ graph (contracts, cases), the user's graph (their conversations and
 preferences), and an enterprise graph (support policies, runbooks). Keep each
 data set in the graph matching its subject and access boundary; combine the
 retrieved context in the application.
+
+## Connectors
+
+Use a connector when the data is in a business app that Zep supports and the
+graph must stay current as the data changes. A connector syncs data from Slack,
+Google Drive, Gmail, SharePoint Online, Microsoft Teams, Notion, Granola, or
+Linear into shared Context Graphs. An administrator connects each source one
+time for the organization, and employees do not sign in. Zep backfills the
+existing records of the selected items, and then imports new records and
+edits. See [Connectors](https://help.getzep.com/connectors).
+
+- **Connectors are dashboard-only.** The Zep SDKs and the Zep API do not
+  include connector operations, and a project API key cannot manage a
+  connection. Do not write code that creates or manages a connection. Tell the
+  user to set up the connector under **Connectors** in the project in the Zep
+  dashboard.
+- **Prefer a connector to ingestion code for a supported source.** Do not
+  write your own sync with `graph.episode.add` or `zep-ingest` for data that a
+  connector can import. Use code for a source that has no connector and for
+  events that your application produces.
+- **Create the graphs before the setup.** Each selected item, such as a
+  channel, a folder, or a team, sends its data to one graph. Select the graph
+  of each item by its subject and access boundary (see
+  [Scope your graphs](#1-scope-your-graphs-and-data-sources)). Zep does not
+  copy the sharing permissions of the source. Zep access policies control
+  which graphs each agent can read (see
+  [Govern](#5-govern-access-to-context)).
+- **Use the Setup Agent with connected file sources.** The
+  [Setup Agent](https://help.getzep.com/setup-agent) designs the ontology and
+  the custom instructions for the files of connected sources, such as Google
+  Drive and SharePoint Online. Get the supported sources from the Setup Agent
+  page.
+- **Retrieve connector data as other graph data.** Zep converts each source
+  record into one or more episodes. Agents retrieve the data with the graph
+  retrieval methods or the
+  [Context MCP Server](https://help.getzep.com/context-mcp-server).
+- **Get the source details from the docs.** The page of each connector gives
+  the source permissions, the setup steps, the supported data, the plan
+  availability, and the limits. Read
+  [Connectors](https://help.getzep.com/connectors) before you design the
+  deletion or the retention of connector data.
 
 ## Agent Skills
 
@@ -304,13 +345,14 @@ in the docs (see the [index](#documentation-index)) rather than guessing.
   put unrelated subjects or data with different access requirements in one
   graph.
 - Decide which data sources feed which graphs. One graph can hold many sources;
-  you can also have many graphs.
+  you can also have many graphs. For a business app that Zep supports, use a
+  [connector](#connectors).
 - **Zep threads apply only to user graphs.** A Zep thread represents a
   conversation between the user and the agent; it records that conversation
   history *and* ingests it into the user graph. Note the available episode/data
   types (message, text, JSON). Shared graphs have no first-class thread
-  support, but can still ingest arbitrary text — e.g. Slack or email — via
-  `graph.episode.add` as the data arrives, or via [`zep-ingest`](https://help.getzep.com/zep-ingest) when
+  support, but can still ingest arbitrary text — e.g. Slack or email — through
+  a [connector](#connectors), via `graph.episode.add` as the data arrives, or via [`zep-ingest`](https://help.getzep.com/zep-ingest) when
   those sources are already on disk (as text/JSON/episodes, not as a Zep
   thread). Group the chunks of one source (a PDF, an export, a channel) with a
   [`document_id`](https://help.getzep.com/documents) so Zep uses prior chunks
@@ -328,6 +370,7 @@ in the docs (see the [index](#documentation-index)) rather than guessing.
 
   | What you are adding | Use |
   | --- | --- |
+  | Data in Slack, Google Drive, Gmail, SharePoint Online, Microsoft Teams, Notion, Granola, or Linear that must stay current in a shared graph | A [connector](https://help.getzep.com/connectors), set up in the Zep dashboard (see [Connectors](#connectors)) |
   | Files that a person uploads or sources that a person connects in the Zep dashboard, when Zep must design the ontology and build and test the import | [Setup Agent](https://help.getzep.com/setup-agent) |
   | A message in a live conversation, as your agent sends and receives it | [`thread.add_messages`](https://help.getzep.com/adding-messages) with the thread UUID |
   | Test data, or historical data you are loading for the first time: documents, transcripts, email, Slack exports, or past conversations | [`zep-ingest`](https://help.getzep.com/zep-ingest) or the [Batch API](https://help.getzep.com/adding-batch-data) |
@@ -340,7 +383,8 @@ in the docs (see the [index](#documentation-index)) rather than guessing.
   on a separate Test graph. Zep imports into the Live graph only after a
   person saves the result. Zep imports uploaded files one time, and the person
   can download the generated import files. Zep keeps connected sources in
-  sync. Recommend the Setup Agent when a person wants a shared graph from
+  sync. A connected source must first have a connection in the project (see
+  [Connectors](#connectors)). Recommend the Setup Agent when a person wants a shared graph from
   existing files or connected tools and does not want to write ingestion code.
   The Setup Agent is available only in the Zep dashboard. You cannot start it
   through the API or the SDKs, so tell the user to run it. Use code instead
@@ -514,6 +558,17 @@ separates two problems (hub: [Governance](https://help.getzep.com/governance)):
   [RBAC](https://help.getzep.com/role-based-access-control) with account- and
   project-scoped roles, plus
   [enterprise SSO](https://help.getzep.com/enterprise-sso).
+- **What dashboard members can read** —
+  [dashboard content access policies](https://help.getzep.com/dashboard-content-access-policies)
+  hide the content or the full profile of selected users, and hide standalone
+  graphs, from all dashboard roles or from selected roles. The roles include
+  Account Owner and Account Admin. Use a policy when members must manage a
+  project but must not read the conversations or the agent memory of
+  specific users. The policies apply only to dashboard reads. They do not
+  change access through API keys or the Context MCP Server, and they do not
+  stop a member who can create an API key. Limit API keys with agent access
+  policies. A person manages these policies only in the Zep dashboard, so
+  tell the user to create them. Get the plan availability from the docs.
 - **What context each agent or caller can reach** —
   [policy-based access control](https://help.getzep.com/policy-based-access-control)
   (ABAC): attach policy sets to **API keys** for
@@ -603,7 +658,7 @@ entry points ("read X to do Y"), grouped the way the docs are laid out:
 solutions and getting started, unified-context concepts, the Working with
 Context lifecycle (Ingest, Shape, Retrieve), pages that apply to all graphs,
 the smaller sets that are user-graph-only or shared-graph-only, Agent Skills,
-governance, and reference.
+connectors, governance, and reference.
 
 **How to retrieve — read a page (preferred), or search.** Prefer loading a whole
 page over searching. The server exposes two mechanisms:
@@ -740,12 +795,20 @@ page over searching. The server exposes two mechanisms:
 | [Create a Context Graph](https://help.getzep.com/create-graph) | Create and manage shared graphs (`graph_uuid`) |
 | [Build project, product, and domain context](https://help.getzep.com/give-your-agent-domain-knowledge) | Stand up the basic loop (the shared-graph quick start) |
 
+**Connectors**
+
+| Read | To |
+|------|----|
+| [Connectors](https://help.getzep.com/connectors) | Sync supported business apps into shared graphs: the setup, the item selection, the backfill and sync, the connection states, deletion, and security |
+| [Slack](https://help.getzep.com/connectors/slack) · [Google Drive](https://help.getzep.com/connectors/google-drive) · [Gmail](https://help.getzep.com/connectors/gmail) · [SharePoint Online](https://help.getzep.com/connectors/sharepoint) · [Microsoft Teams](https://help.getzep.com/connectors/microsoft-teams) · [Notion](https://help.getzep.com/connectors/notion) · [Granola](https://help.getzep.com/connectors/granola) · [Linear](https://help.getzep.com/connectors/linear) | Get the source permissions, the setup steps, the supported data, and the limits of each connector |
+
 **Governance**
 
 | Read | To |
 |------|----|
 | [Governance](https://help.getzep.com/governance) | Hub: RBAC for humans, ABAC policies for agents and callers, traceability, logs |
 | [Managing team access (RBAC)](https://help.getzep.com/role-based-access-control) · [Enterprise SSO](https://help.getzep.com/enterprise-sso) · [SCIM provisioning](https://help.getzep.com/scim-provisioning) | Dashboard permissions for teammates, how they sign in, and how an identity provider provisions them |
+| [Dashboard content access policies](https://help.getzep.com/dashboard-content-access-policies) | Hide selected users, their agent memory, and standalone graphs from dashboard members, including Account Owners and Account Admins |
 | [Policy-based access control](https://help.getzep.com/policy-based-access-control) · [Agent access](https://help.getzep.com/attribute-based-access-control) · [UserGroup access](https://help.getzep.com/usergroup-access) | Attach ABAC policy sets to API keys (agents) and UserGroups (Context MCP users) for least-privilege access to context |
 | [Content policies](https://help.getzep.com/content-policies) | Keep categories of derived information out of a graph, and audit what Zep dropped |
 | [Context retention](https://help.getzep.com/context-retention) | What Zep keeps, what deletion removes, and retention policies that delete idle context |
