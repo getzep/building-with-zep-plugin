@@ -9,7 +9,31 @@ Claude Code also uses it for update detection. Bump it with
 `python3 scripts/plugin_manifests.py set <version>` from the repo root; see
 [Releasing](README.md#releasing).
 
-## 0.13.0 — Unreleased
+## 0.14.0 — Unreleased
+
+### Added
+
+- The core skill now has a Connectors section. The section tells when to use
+  a connector instead of ingestion code, says that connectors are
+  dashboard-only, and tells agents to create the graphs before the setup and
+  to select the graph of each item by its access boundary. It also explains
+  how connectors work with the Setup Agent and how agents retrieve connector
+  data.
+- The solution table, the scope and ingestion guidance, the ingestion-path
+  table, and the Setup Agent guidance now refer to connectors.
+- The governance guidance now explains dashboard content access policies,
+  which hide selected users and standalone graphs from dashboard members. The
+  guidance says that these policies do not change access through API keys or
+  the Context MCP Server.
+- The documentation index now has a Connectors group with the Connectors
+  overview and the page of each connector. The Governance group now includes
+  the Dashboard content access policies page.
+
+### Changed
+
+- The activation description now includes syncing apps with connectors.
+
+## 0.13.0
 
 ### Added
 
