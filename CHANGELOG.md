@@ -9,6 +9,13 @@ Claude Code also uses it for update detection. Bump it with
 `python3 scripts/plugin_manifests.py set <version>` from the repo root; see
 [Releasing](README.md#releasing).
 
+## 0.14.1 — Unreleased
+
+### Changed
+
+- The plugin description now identifies Zep as the unified context layer for
+  enterprise data and lists all three solutions.
+
 ## 0.14.0 — Unreleased
 
 ### Added
